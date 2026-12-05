@@ -69,7 +69,11 @@ public class SecurityConfig {
                 "http://localhost:3000",
                 "http://127.0.0.1:3000",
                 "https://surprising-insight-production-2c9d.up.railway.app",
-                "https://qcollect-frontend.onrender.com"
+                "https://qcollect-frontend.onrender.com",
+                "https://arvindsinghbisht.github.io",
+                "https://qcollect-assessor.pages.dev",
+                "https://qcollect-assessor.iaa-agrivoltaics.workers.dev",
+                "https://qcollect-assessor.snow-savory-f1f.workers.dev"
         ));
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "Origin", "X-Requested-With", "X-Project-Id"));
