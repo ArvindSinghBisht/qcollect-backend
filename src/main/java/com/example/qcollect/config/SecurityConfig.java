@@ -72,6 +72,7 @@ public class SecurityConfig {
                 "https://qcollect-frontend.onrender.com",
                 "https://arvindsinghbisht.github.io",
                 "https://qcollect-assessor.pages.dev",
+                "https://qcollect-assessor.qcollect.workers.dev",
                 "https://qcollect-assessor.iaa-agrivoltaics.workers.dev",
                 "https://qcollect-assessor.snow-savory-f1f.workers.dev"
         ));
