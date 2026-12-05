@@ -57,4 +57,9 @@ public interface SubmissionRepository extends JpaRepository<Submission, UUID> {
             UUID qualityCheckerId,
             SubmissionStatus status
     );
+
+    List<Submission> findByQualityChecker_IdAndStatusInAndDeletedFalse(
+            UUID qualityCheckerId,
+            List<SubmissionStatus> statuses
+    );
 }

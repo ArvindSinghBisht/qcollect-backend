@@ -17,6 +17,9 @@ public interface DashboardService {
     QualityCheckerDashboardResponse getQualityCheckerDashboard(
             UUID qualityCheckerId);
 
+    ProjectAdminDashboardResponse getProjectAdminDashboard(
+            UUID loggedInUserId);
+
     DashboardCountsResponse getDashboardCounts(
             UUID loggedInUserId,
             String systemRole);
