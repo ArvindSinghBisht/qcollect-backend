@@ -1,5 +1,6 @@
 package com.example.qcollect.notification.controller;
 
+import com.example.qcollect.auth.security.CustomUserDetails;
 import com.example.qcollect.common.dto.ApiResponse;
 import com.example.qcollect.notification.dto.BroadcastNotificationRequest;
 import com.example.qcollect.notification.dto.CreateNotificationRequest;
@@ -8,7 +9,7 @@ import com.example.qcollect.notification.dto.UnreadCountResponse;
 import com.example.qcollect.notification.service.NotificationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -46,10 +47,9 @@ public class NotificationController {
     @GetMapping
     public ApiResponse<List<NotificationResponse>> getMyNotifications(
 
-            Authentication authentication) {
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
 
-        UUID userId =
-                UUID.fromString(authentication.getName());
+        UUID userId = userDetails.getUserId();
 
         List<NotificationResponse> response =
                 notificationService.getMyNotifications(userId);
@@ -69,10 +69,9 @@ public class NotificationController {
 
             @PathVariable UUID notificationId,
 
-            Authentication authentication) {
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
 
-        UUID userId =
-                UUID.fromString(authentication.getName());
+        UUID userId = userDetails.getUserId();
 
         NotificationResponse response =
                 notificationService.markAsRead(
@@ -92,10 +91,9 @@ public class NotificationController {
     @PutMapping("/read-all")
     public ApiResponse<Void> markAllAsRead(
 
-            Authentication authentication) {
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
 
-        UUID userId =
-                UUID.fromString(authentication.getName());
+        UUID userId = userDetails.getUserId();
 
         notificationService.markAllAsRead(userId);
 
@@ -113,10 +111,9 @@ public class NotificationController {
 
             @PathVariable UUID notificationId,
 
-            Authentication authentication) {
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
 
-        UUID userId =
-                UUID.fromString(authentication.getName());
+        UUID userId = userDetails.getUserId();
 
         notificationService.deleteNotification(
                 notificationId,
@@ -134,10 +131,9 @@ public class NotificationController {
     @GetMapping("/unread-count")
     public ApiResponse<UnreadCountResponse> getUnreadCount(
 
-            Authentication authentication) {
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
 
-        UUID userId =
-                UUID.fromString(authentication.getName());
+        UUID userId = userDetails.getUserId();
 
         UnreadCountResponse response =
                 notificationService.getUnreadCount(userId);
@@ -148,6 +144,7 @@ public class NotificationController {
                 .data(response)
                 .build();
     }
+
     @PostMapping("/broadcast")
     public ApiResponse<Void> broadcast(
             @Valid

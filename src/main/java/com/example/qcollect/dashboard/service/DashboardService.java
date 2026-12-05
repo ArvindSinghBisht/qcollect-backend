@@ -17,16 +17,22 @@ public interface DashboardService {
     QualityCheckerDashboardResponse getQualityCheckerDashboard(
             UUID qualityCheckerId);
 
-    DashboardCountsResponse getDashboardCounts();
+    DashboardCountsResponse getDashboardCounts(
+            UUID loggedInUserId,
+            String systemRole);
 
     ProgressResponse getProjectProgress(
             UUID projectId,
             UUID loggedInUserId);
 
-    List<ActivityResponse> getRecentActivities();
+    List<ActivityResponse> getRecentActivities(
+            UUID loggedInUserId,
+            String systemRole);
 
     List<TrendResponse> getSubmissionTrend(
-            int lastDays);
+            int lastDays,
+            UUID loggedInUserId,
+            String systemRole);
 
     List<MonthlyDashboardResponse> getMonthlyDashboard(
             UUID projectId,
