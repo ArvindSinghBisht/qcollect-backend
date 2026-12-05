@@ -55,6 +55,10 @@ public interface SubmissionService {
             UUID loggedInUserId
     );
 
+    List<SubmissionResponse> getMyDraftSubmissions(
+            UUID loggedInUserId
+    );
+
     SubmissionResponse reviewSubmission(
             UUID submissionId,
             QualityCheckRequest request,

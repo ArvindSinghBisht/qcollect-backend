@@ -806,6 +806,18 @@ public List<SubmissionResponse> getPendingSubmissionsForQualityChecker(
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<SubmissionResponse> getMyDraftSubmissions(UUID loggedInUserId) {
+
+        return submissionRepository
+                .findByAccessor_IdAndDeletedFalseOrderByCreatedAtDesc(loggedInUserId)
+                .stream()
+                .filter(submission -> submission.getStatus() == SubmissionStatus.DRAFT)
+                .map(submissionMapper::toResponse)
+                .toList();
+    }
+
+    @Override
     @Transactional
     public void deletePhoto(
 
