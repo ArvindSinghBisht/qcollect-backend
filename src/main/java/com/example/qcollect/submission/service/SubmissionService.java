@@ -47,6 +47,10 @@ public interface SubmissionService {
             UUID loggedInUserId
     );
 
+    List<SubmissionResponse> getReviewedSubmissionsForQualityChecker(
+            UUID loggedInUserId
+    );
+
     List<SubmissionResponse> getMySubmissions(
             UUID loggedInUserId
     );

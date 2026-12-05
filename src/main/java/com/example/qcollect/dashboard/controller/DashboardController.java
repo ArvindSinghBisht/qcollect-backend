@@ -153,4 +153,20 @@ public class DashboardController {
                                 userDetails.getUserId()))
                 .build();
     }
+
+    /**
+     * Project Admin Dashboard (aggregated across PROJECT_ADMIN memberships)
+     */
+    @GetMapping("/project-admin")
+    public ApiResponse<ProjectAdminDashboardResponse> getProjectAdminDashboard(
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+
+        return ApiResponse.<ProjectAdminDashboardResponse>builder()
+                .success(true)
+                .message("Project Admin dashboard fetched successfully")
+                .data(
+                        dashboardService.getProjectAdminDashboard(
+                                userDetails.getUserId()))
+                .build();
+    }
 }

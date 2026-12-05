@@ -113,6 +113,19 @@ public class SubmissionController {
                 .build();
     }
 
+    @GetMapping("/reviewed")
+    public ApiResponse<List<SubmissionResponse>> getReviewedForQualityChecker(
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        UUID loggedInUserId = userDetails.getUserId();
+
+        return ApiResponse.<List<SubmissionResponse>>builder()
+                .success(true)
+                .message("Reviewed submissions")
+                .data(submissionService.getReviewedSubmissionsForQualityChecker(loggedInUserId))
+                .build();
+    }
+
     @GetMapping("/projects/{projectId}/pending")
     public ApiResponse<List<SubmissionResponse>> getPending(
             @PathVariable UUID projectId

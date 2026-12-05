@@ -205,6 +205,42 @@ public List<SubmissionResponse> getPendingSubmissionsForQualityChecker(
 
             .toList();
 }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<SubmissionResponse> getReviewedSubmissionsForQualityChecker(
+            UUID loggedInUserId
+    ) {
+        return submissionRepository
+                .findByQualityChecker_IdAndStatusInAndDeletedFalse(
+                        loggedInUserId,
+                        List.of(
+                                SubmissionStatus.APPROVED,
+                                SubmissionStatus.REJECTED))
+                .stream()
+                .sorted((a, b) -> {
+                    LocalDateTime left =
+                            a.getCheckedAt() != null
+                                    ? a.getCheckedAt()
+                                    : a.getUpdatedAt();
+                    LocalDateTime right =
+                            b.getCheckedAt() != null
+                                    ? b.getCheckedAt()
+                                    : b.getUpdatedAt();
+                    if (left == null && right == null) {
+                        return 0;
+                    }
+                    if (left == null) {
+                        return 1;
+                    }
+                    if (right == null) {
+                        return -1;
+                    }
+                    return right.compareTo(left);
+                })
+                .map(submissionMapper::toResponse)
+                .toList();
+    }
     //    @Transactional(readOnly = true)
     @Override
     public SubmissionResponse reviewSubmission(

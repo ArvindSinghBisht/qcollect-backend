@@ -157,6 +157,69 @@ public class DashboardServiceImpl implements DashboardService {
     }
 
     @Override
+    public ProjectAdminDashboardResponse getProjectAdminDashboard(
+            UUID loggedInUserId) {
+
+        List<UUID> projectIds = projectUserRepository
+                .findActiveMembershipsByUserId(loggedInUserId)
+                .stream()
+                .filter(membership ->
+                        ProjectRole.PROJECT_ADMIN.name()
+                                .equals(membership.getRoleName()))
+                .map(ProjectMembershipProjection::getProjectId)
+                .distinct()
+                .toList();
+
+        if (projectIds.isEmpty()) {
+            return ProjectAdminDashboardResponse.builder()
+                    .projects(0L)
+                    .forms(0L)
+                    .accessors(0L)
+                    .qualityCheckers(0L)
+                    .draftSubmissions(0L)
+                    .submitted(0L)
+                    .approved(0L)
+                    .rejected(0L)
+                    .build();
+        }
+
+        long forms = 0L;
+        long accessors = 0L;
+        long qualityCheckers = 0L;
+        long draft = 0L;
+        long submitted = 0L;
+        long approved = 0L;
+        long rejected = 0L;
+
+        for (UUID projectId : projectIds) {
+            forms += nz(dashboardRepository.countForms(projectId));
+            accessors += nz(dashboardRepository.countMembersByRole(
+                    projectId, ProjectRole.ACCESSOR.name()));
+            qualityCheckers += nz(dashboardRepository.countMembersByRole(
+                    projectId, ProjectRole.QUALITY_CHECKER.name()));
+            draft += nz(dashboardRepository.countByStatus(
+                    projectId, SubmissionStatus.DRAFT));
+            submitted += nz(dashboardRepository.countByStatus(
+                    projectId, SubmissionStatus.SUBMITTED));
+            approved += nz(dashboardRepository.countByStatus(
+                    projectId, SubmissionStatus.APPROVED));
+            rejected += nz(dashboardRepository.countByStatus(
+                    projectId, SubmissionStatus.REJECTED));
+        }
+
+        return ProjectAdminDashboardResponse.builder()
+                .projects((long) projectIds.size())
+                .forms(forms)
+                .accessors(accessors)
+                .qualityCheckers(qualityCheckers)
+                .draftSubmissions(draft)
+                .submitted(submitted)
+                .approved(approved)
+                .rejected(rejected)
+                .build();
+    }
+
+    @Override
     public DashboardCountsResponse getDashboardCounts(
             UUID loggedInUserId,
             String systemRole) {
