@@ -17,7 +17,11 @@ public class SubmissionResponse {
 
     private UUID formId;
 
+    private String formName;
+
     private UUID accessorId;
+
+    private String accessorName;
 
     private SubmissionStatus status;
 

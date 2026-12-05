@@ -199,6 +199,19 @@ public class SubmissionController {
                 .build();
     }
 
+    @GetMapping("/my/drafts")
+    public ApiResponse<List<SubmissionResponse>> getMyDraftSubmissions(
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        UUID loggedInUserId = userDetails.getUserId();
+
+        return ApiResponse.<List<SubmissionResponse>>builder()
+                .success(true)
+                .message("My draft submissions fetched successfully")
+                .data(submissionService.getMyDraftSubmissions(loggedInUserId))
+                .build();
+    }
+
     @GetMapping("/{submissionId}")
     public ApiResponse<SubmissionResponse> getSubmission(
             @PathVariable UUID submissionId
