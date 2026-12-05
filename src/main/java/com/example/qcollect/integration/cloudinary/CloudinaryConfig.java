@@ -14,9 +14,8 @@ public class CloudinaryConfig {
             @Value("${cloudinary.url:}") String cloudinaryUrl
     ) {
         if (!StringUtils.hasText(cloudinaryUrl)) {
-            throw new IllegalStateException(
-                    "Cloudinary is not configured. Set the CLOUDINARY_URL environment variable."
-            );
+            // Allow local/test boot without Cloudinary; upload endpoints fail until configured.
+            return new Cloudinary();
         }
 
         return new Cloudinary(cloudinaryUrl.trim());

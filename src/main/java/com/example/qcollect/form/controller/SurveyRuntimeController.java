@@ -1,12 +1,13 @@
 package com.example.qcollect.form.controller;
 
+import com.example.qcollect.auth.security.CustomUserDetails;
 import com.example.qcollect.common.dto.ApiResponse;
 import com.example.qcollect.form.dto.PublishedSurveyResponse;
 import com.example.qcollect.form.service.FormService;
 import com.example.qcollect.submission.dto.SubmissionSurveyResponse;
 import com.example.qcollect.submission.service.SubmissionService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
@@ -18,16 +19,16 @@ public class SurveyRuntimeController {
 
     private final SubmissionService submissionService;
     private final FormService formService;
+
     @GetMapping("/{submissionId}")
     public ApiResponse<SubmissionSurveyResponse> getSurvey(
 
             @PathVariable UUID submissionId,
 
-            Authentication authentication
+            @AuthenticationPrincipal CustomUserDetails userDetails
     ) {
 
-        UUID loggedInUserId =
-                UUID.fromString(authentication.getName());
+        UUID loggedInUserId = userDetails.getUserId();
 
         return ApiResponse.<SubmissionSurveyResponse>builder()
 
@@ -44,16 +45,16 @@ public class SurveyRuntimeController {
 
                 .build();
     }
+
     @GetMapping("/forms/{formId}")
     public ApiResponse<PublishedSurveyResponse> getPublishedSurvey(
 
             @PathVariable UUID formId,
 
-            Authentication authentication
+            @AuthenticationPrincipal CustomUserDetails userDetails
     ) {
 
-        UUID loggedInUserId =
-                UUID.fromString(authentication.getName());
+        UUID loggedInUserId = userDetails.getUserId();
 
         return ApiResponse.<PublishedSurveyResponse>builder()
 

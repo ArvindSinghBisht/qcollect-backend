@@ -698,7 +698,7 @@ public class FormServiceImpl implements FormService {
                                         "Form not found."
                                 ));
 
-        projectAuthorizationService.requireAccessor(
+        projectAuthorizationService.requireProjectMember(
 
                 form.getProject().getId(),
 
@@ -714,7 +714,7 @@ public class FormServiceImpl implements FormService {
 
                         .orElseThrow(() ->
                                 new ResourceNotFoundException(
-                                        "No published version found."
+                                        "No published survey schema"
                                 ));
 
         return PublishedSurveyResponse.builder()

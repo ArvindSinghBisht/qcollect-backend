@@ -1,10 +1,16 @@
 package com.example.qcollect.dashboard.service;
 
+import com.example.qcollect.common.enums.RoleType;
+import com.example.qcollect.common.exception.ResourceNotFoundException;
 import com.example.qcollect.dashboard.dto.*;
 import com.example.qcollect.dashboard.repository.DashboardRepository;
 import com.example.qcollect.project.enums.ProjectRole;
+import com.example.qcollect.project.repository.ProjectMembershipProjection;
+import com.example.qcollect.project.repository.ProjectUserRepository;
 import com.example.qcollect.project.service.ProjectAuthorizationService;
 import com.example.qcollect.submission.enums.SubmissionStatus;
+import com.example.qcollect.user.entity.User;
+import com.example.qcollect.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +32,10 @@ public class DashboardServiceImpl implements DashboardService {
     private final DashboardRepository dashboardRepository;
 
     private final ProjectAuthorizationService authorizationService;
+
+    private final ProjectUserRepository projectUserRepository;
+
+    private final UserRepository userRepository;
 
     @Override
     public ProjectDashboardResponse getProjectDashboard(
@@ -126,7 +136,7 @@ public class DashboardServiceImpl implements DashboardService {
                         qualityCheckerId);
 
         Long pending =
-                dashboardRepository.pendingReviews();
+                dashboardRepository.pendingReviewsForQc(qualityCheckerId);
 
         Long approved =
                 dashboardRepository.countQcByStatus(
@@ -147,19 +157,47 @@ public class DashboardServiceImpl implements DashboardService {
     }
 
     @Override
-    public DashboardCountsResponse getDashboardCounts() {
+    public DashboardCountsResponse getDashboardCounts(
+            UUID loggedInUserId,
+            String systemRole) {
+
+        if (RoleType.SUPER_ADMIN.name().equals(systemRole)) {
+            return DashboardCountsResponse.builder()
+                    .projects(nz(dashboardRepository.totalProjects()))
+                    .forms(nz(dashboardRepository.totalForms()))
+                    .users(nz(dashboardRepository.totalUsers()))
+                    .submissions(nz(dashboardRepository.totalSubmissions()))
+                    .build();
+        }
+
+        if (RoleType.TENANT_ADMIN.name().equals(systemRole)) {
+            UUID tenantId = requireUser(loggedInUserId).getTenantId();
+            return DashboardCountsResponse.builder()
+                    .projects(nz(dashboardRepository.countProjectsByTenant(tenantId)))
+                    .forms(nz(dashboardRepository.countFormsByTenant(tenantId)))
+                    .users(nz(dashboardRepository.countUsersByTenant(tenantId)))
+                    .submissions(nz(dashboardRepository.countSubmissionsByTenant(tenantId)))
+                    .build();
+        }
+
+        List<UUID> projectIds = membershipProjectIds(loggedInUserId);
+        if (projectIds.isEmpty()) {
+            return DashboardCountsResponse.builder()
+                    .projects(0L)
+                    .forms(0L)
+                    .users(0L)
+                    .submissions(0L)
+                    .build();
+        }
 
         return DashboardCountsResponse.builder()
-                .projects(
-                        dashboardRepository.totalProjects())
-                .forms(
-                        dashboardRepository.totalForms())
-                .users(
-                        dashboardRepository.totalUsers())
-                .submissions(
-                        dashboardRepository.totalSubmissions())
+                .projects(nz(dashboardRepository.countProjectsByIds(projectIds)))
+                .forms(nz(dashboardRepository.countFormsByProjectIds(projectIds)))
+                .users(nz(dashboardRepository.countMembersByProjectIds(projectIds)))
+                .submissions(nz(dashboardRepository.countSubmissionsByProjectIds(projectIds)))
                 .build();
     }
+
     @Override
     public ProgressResponse getProjectProgress(
             UUID projectId,
@@ -189,10 +227,26 @@ public class DashboardServiceImpl implements DashboardService {
     }
 
     @Override
-    public List<ActivityResponse> getRecentActivities() {
+    public List<ActivityResponse> getRecentActivities(
+            UUID loggedInUserId,
+            String systemRole) {
 
-        return dashboardRepository
-                .recentActivities()
+        List<com.example.qcollect.submission.entity.Submission> submissions;
+
+        if (RoleType.SUPER_ADMIN.name().equals(systemRole)) {
+            submissions = dashboardRepository.recentActivities();
+        } else if (RoleType.TENANT_ADMIN.name().equals(systemRole)) {
+            UUID tenantId = requireUser(loggedInUserId).getTenantId();
+            submissions = dashboardRepository.recentActivitiesByTenant(tenantId);
+        } else {
+            List<UUID> projectIds = membershipProjectIds(loggedInUserId);
+            if (projectIds.isEmpty()) {
+                return List.of();
+            }
+            submissions = dashboardRepository.recentActivitiesByProjectIds(projectIds);
+        }
+
+        return submissions
                 .stream()
                 .limit(20)
                 .map(submission -> ActivityResponse.builder()
@@ -211,14 +265,30 @@ public class DashboardServiceImpl implements DashboardService {
 
     @Override
     public List<TrendResponse> getSubmissionTrend(
-            int lastDays) {
+            int lastDays,
+            UUID loggedInUserId,
+            String systemRole) {
 
         LocalDateTime start =
                 LocalDateTime.now().minusDays(lastDays);
 
+        List<com.example.qcollect.submission.entity.Submission> submissions;
+
+        if (RoleType.SUPER_ADMIN.name().equals(systemRole)) {
+            submissions = dashboardRepository.submissionTrend(start);
+        } else if (RoleType.TENANT_ADMIN.name().equals(systemRole)) {
+            UUID tenantId = requireUser(loggedInUserId).getTenantId();
+            submissions = dashboardRepository.submissionTrendByTenant(start, tenantId);
+        } else {
+            List<UUID> projectIds = membershipProjectIds(loggedInUserId);
+            if (projectIds.isEmpty()) {
+                return List.of();
+            }
+            submissions = dashboardRepository.submissionTrendByProjectIds(start, projectIds);
+        }
+
         Map<LocalDate, Long> grouped =
-                dashboardRepository
-                        .submissionTrend(start)
+                submissions
                         .stream()
                         .collect(Collectors.groupingBy(
                                 s -> s.getCreatedAt().toLocalDate(),
@@ -281,6 +351,7 @@ public class DashboardServiceImpl implements DashboardService {
 
         return result;
     }
+
     @Override
     public void refreshDashboardCache() {
 
@@ -288,5 +359,23 @@ public class DashboardServiceImpl implements DashboardService {
         // - Reload dashboard counts
         // - Warm up cache
         // - Refresh statistics
+    }
+
+    private User requireUser(UUID userId) {
+        return userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+    }
+
+    private List<UUID> membershipProjectIds(UUID userId) {
+        return projectUserRepository
+                .findActiveMembershipsByUserId(userId)
+                .stream()
+                .map(ProjectMembershipProjection::getProjectId)
+                .distinct()
+                .toList();
+    }
+
+    private static long nz(Long value) {
+        return value == null ? 0L : value;
     }
 }

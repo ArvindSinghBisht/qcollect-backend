@@ -1,10 +1,11 @@
 package com.example.qcollect.dashboard.controller;
 
+import com.example.qcollect.auth.security.CustomUserDetails;
 import com.example.qcollect.common.dto.ApiResponse;
 import com.example.qcollect.dashboard.dto.*;
 import com.example.qcollect.dashboard.service.DashboardService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -17,20 +18,19 @@ public class DashboardController {
 
     private final DashboardService dashboardService;
 
-    private UUID getLoggedInUserId(Authentication authentication) {
-        return UUID.fromString(authentication.getName());
-    }
-
     /**
-     * Global Dashboard Counts
+     * Global / scoped Dashboard Counts
      */
     @GetMapping("/counts")
-    public ApiResponse<DashboardCountsResponse> getCounts() {
+    public ApiResponse<DashboardCountsResponse> getCounts(
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
 
         return ApiResponse.<DashboardCountsResponse>builder()
                 .success(true)
                 .message("Dashboard counts fetched successfully")
-                .data(dashboardService.getDashboardCounts())
+                .data(dashboardService.getDashboardCounts(
+                        userDetails.getUserId(),
+                        userDetails.getUser().getSystemRole().getName()))
                 .build();
     }
 
@@ -40,7 +40,7 @@ public class DashboardController {
     @GetMapping("/projects/{projectId}")
     public ApiResponse<ProjectDashboardResponse> getProjectDashboard(
             @PathVariable UUID projectId,
-            Authentication authentication) {
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
 
         return ApiResponse.<ProjectDashboardResponse>builder()
                 .success(true)
@@ -48,7 +48,7 @@ public class DashboardController {
                 .data(
                         dashboardService.getProjectDashboard(
                                 projectId,
-                                getLoggedInUserId(authentication)))
+                                userDetails.getUserId()))
                 .build();
     }
 
@@ -58,7 +58,7 @@ public class DashboardController {
     @GetMapping("/projects/{projectId}/progress")
     public ApiResponse<ProgressResponse> getProjectProgress(
             @PathVariable UUID projectId,
-            Authentication authentication) {
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
 
         return ApiResponse.<ProgressResponse>builder()
                 .success(true)
@@ -66,7 +66,7 @@ public class DashboardController {
                 .data(
                         dashboardService.getProjectProgress(
                                 projectId,
-                                getLoggedInUserId(authentication)))
+                                userDetails.getUserId()))
                 .build();
     }
 
@@ -76,7 +76,7 @@ public class DashboardController {
     @GetMapping("/projects/{projectId}/monthly")
     public ApiResponse<List<MonthlyDashboardResponse>> getMonthlyDashboard(
             @PathVariable UUID projectId,
-            Authentication authentication) {
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
 
         return ApiResponse.<List<MonthlyDashboardResponse>>builder()
                 .success(true)
@@ -84,7 +84,7 @@ public class DashboardController {
                 .data(
                         dashboardService.getMonthlyDashboard(
                                 projectId,
-                                getLoggedInUserId(authentication)))
+                                userDetails.getUserId()))
                 .build();
     }
 
@@ -93,12 +93,16 @@ public class DashboardController {
      */
     @GetMapping("/trends")
     public ApiResponse<List<TrendResponse>> getSubmissionTrend(
-            @RequestParam(defaultValue = "30") int days) {
+            @RequestParam(defaultValue = "30") int days,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
 
         return ApiResponse.<List<TrendResponse>>builder()
                 .success(true)
                 .message("Submission trends fetched successfully")
-                .data(dashboardService.getSubmissionTrend(days))
+                .data(dashboardService.getSubmissionTrend(
+                        days,
+                        userDetails.getUserId(),
+                        userDetails.getUser().getSystemRole().getName()))
                 .build();
     }
 
@@ -106,12 +110,15 @@ public class DashboardController {
      * Recent Activities
      */
     @GetMapping("/activities")
-    public ApiResponse<List<ActivityResponse>> getRecentActivities() {
+    public ApiResponse<List<ActivityResponse>> getRecentActivities(
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
 
         return ApiResponse.<List<ActivityResponse>>builder()
                 .success(true)
                 .message("Recent activities fetched successfully")
-                .data(dashboardService.getRecentActivities())
+                .data(dashboardService.getRecentActivities(
+                        userDetails.getUserId(),
+                        userDetails.getUser().getSystemRole().getName()))
                 .build();
     }
 
@@ -120,14 +127,14 @@ public class DashboardController {
      */
     @GetMapping("/accessor")
     public ApiResponse<AccessorDashboardResponse> getAccessorDashboard(
-            Authentication authentication) {
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
 
         return ApiResponse.<AccessorDashboardResponse>builder()
                 .success(true)
                 .message("Accessor dashboard fetched successfully")
                 .data(
                         dashboardService.getAccessorDashboard(
-                                getLoggedInUserId(authentication)))
+                                userDetails.getUserId()))
                 .build();
     }
 
@@ -136,14 +143,14 @@ public class DashboardController {
      */
     @GetMapping("/quality-checker")
     public ApiResponse<QualityCheckerDashboardResponse> getQualityCheckerDashboard(
-            Authentication authentication) {
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
 
         return ApiResponse.<QualityCheckerDashboardResponse>builder()
                 .success(true)
                 .message("Quality Checker dashboard fetched successfully")
                 .data(
                         dashboardService.getQualityCheckerDashboard(
-                                getLoggedInUserId(authentication)))
+                                userDetails.getUserId()))
                 .build();
     }
 }

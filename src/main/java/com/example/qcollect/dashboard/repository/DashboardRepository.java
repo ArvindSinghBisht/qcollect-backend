@@ -4,8 +4,10 @@ import com.example.qcollect.submission.entity.Submission;
 import com.example.qcollect.submission.enums.SubmissionStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
@@ -90,9 +92,25 @@ public interface DashboardRepository
     @Query("""
         SELECT COUNT(s)
         FROM Submission s
-        WHERE s.status='SUBMITTED'
+        WHERE s.status = 'SUBMITTED'
     """)
     Long pendingReviews();
+
+    @Query("""
+        SELECT COUNT(s)
+        FROM Submission s
+        WHERE s.status = 'SUBMITTED'
+          AND s.form.project.id IN (
+              SELECT pu.projectId
+              FROM ProjectUser pu
+              JOIN Role r ON pu.roleId = r.id
+              WHERE pu.userId = :userId
+                AND r.name = 'QUALITY_CHECKER'
+                AND pu.active = true
+                AND r.active = true
+          )
+    """)
+    Long pendingReviewsForQc(@Param("userId") UUID userId);
 
     // ==========================
     // GLOBAL COUNTS
@@ -122,6 +140,68 @@ public interface DashboardRepository
     """)
     Long totalSubmissions();
 
+    @Query("""
+        SELECT COUNT(p)
+        FROM Project p
+        WHERE p.tenantId = :tenantId
+          AND p.active = true
+    """)
+    Long countProjectsByTenant(@Param("tenantId") UUID tenantId);
+
+    @Query("""
+        SELECT COUNT(f)
+        FROM Form f
+        WHERE f.project.tenantId = :tenantId
+          AND f.active = true
+    """)
+    Long countFormsByTenant(@Param("tenantId") UUID tenantId);
+
+    @Query("""
+        SELECT COUNT(u)
+        FROM User u
+        WHERE u.tenantId = :tenantId
+          AND u.active = true
+    """)
+    Long countUsersByTenant(@Param("tenantId") UUID tenantId);
+
+    @Query("""
+        SELECT COUNT(s)
+        FROM Submission s
+        WHERE s.form.project.tenantId = :tenantId
+    """)
+    Long countSubmissionsByTenant(@Param("tenantId") UUID tenantId);
+
+    @Query("""
+        SELECT COUNT(p)
+        FROM Project p
+        WHERE p.id IN :projectIds
+          AND p.active = true
+    """)
+    Long countProjectsByIds(@Param("projectIds") Collection<UUID> projectIds);
+
+    @Query("""
+        SELECT COUNT(f)
+        FROM Form f
+        WHERE f.project.id IN :projectIds
+          AND f.active = true
+    """)
+    Long countFormsByProjectIds(@Param("projectIds") Collection<UUID> projectIds);
+
+    @Query("""
+        SELECT COUNT(DISTINCT pu.userId)
+        FROM ProjectUser pu
+        WHERE pu.projectId IN :projectIds
+          AND pu.active = true
+    """)
+    Long countMembersByProjectIds(@Param("projectIds") Collection<UUID> projectIds);
+
+    @Query("""
+        SELECT COUNT(s)
+        FROM Submission s
+        WHERE s.form.project.id IN :projectIds
+    """)
+    Long countSubmissionsByProjectIds(@Param("projectIds") Collection<UUID> projectIds);
+
     // ==========================
     // RECENT ACTIVITY
     // ==========================
@@ -132,6 +212,23 @@ public interface DashboardRepository
         ORDER BY s.createdAt DESC
     """)
     List<Submission> recentActivities();
+
+    @Query("""
+        SELECT s
+        FROM Submission s
+        WHERE s.form.project.tenantId = :tenantId
+        ORDER BY s.createdAt DESC
+    """)
+    List<Submission> recentActivitiesByTenant(@Param("tenantId") UUID tenantId);
+
+    @Query("""
+        SELECT s
+        FROM Submission s
+        WHERE s.form.project.id IN :projectIds
+        ORDER BY s.createdAt DESC
+    """)
+    List<Submission> recentActivitiesByProjectIds(
+            @Param("projectIds") Collection<UUID> projectIds);
 
     // ==========================
     // TREND
@@ -146,6 +243,31 @@ public interface DashboardRepository
     List<Submission> submissionTrend(
             LocalDateTime startDate
     );
+
+    @Query("""
+        SELECT s
+        FROM Submission s
+        WHERE s.createdAt >= :startDate
+          AND s.form.project.tenantId = :tenantId
+        ORDER BY s.createdAt
+    """)
+    List<Submission> submissionTrendByTenant(
+            @Param("startDate") LocalDateTime startDate,
+            @Param("tenantId") UUID tenantId
+    );
+
+    @Query("""
+        SELECT s
+        FROM Submission s
+        WHERE s.createdAt >= :startDate
+          AND s.form.project.id IN :projectIds
+        ORDER BY s.createdAt
+    """)
+    List<Submission> submissionTrendByProjectIds(
+            @Param("startDate") LocalDateTime startDate,
+            @Param("projectIds") Collection<UUID> projectIds
+    );
+
     @Query("""
 SELECT COUNT(s)
 FROM Submission s
@@ -163,6 +285,7 @@ AND s.status = :status
             UUID userId,
             SubmissionStatus status
     );
+
     List<Submission> findByForm_Project_IdAndStatus(
             UUID projectId,
             SubmissionStatus status);

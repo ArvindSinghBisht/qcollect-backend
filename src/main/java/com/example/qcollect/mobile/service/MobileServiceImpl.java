@@ -84,17 +84,17 @@ public class MobileServiceImpl implements MobileService {
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Form not found"));
 
-        boolean assigned = projectUserRepository
-                .findProjectIdsByUserIdAndRoleName(
-                        loggedInUserId,
-                        "ACCESSOR"
-                )
-                .stream()
-                .anyMatch(projectId -> projectId.equals(form.getProject().getId()));
+        // Project members (PA Preview/Fill, Accessor, QC) may download published schema.
+        // List endpoint stays Accessor-scoped; this is an explicit form-id fetch.
+        boolean member = projectUserRepository
+                .existsByProjectIdAndUserIdAndActiveTrue(
+                        form.getProject().getId(),
+                        loggedInUserId
+                );
 
-        if (!assigned) {
+        if (!member) {
             throw new ResourceNotFoundException(
-                    "You are not assigned to this project as Accessor");
+                    "You are not a member of this project");
         }
 
         FormVersion version =
@@ -102,7 +102,7 @@ public class MobileServiceImpl implements MobileService {
                         .findTopByForm_IdAndPublishedTrueOrderByVersionDesc(formId)
                         .orElseThrow(() ->
                                 new ResourceNotFoundException(
-                                        "Published version not found"));
+                                        "No published survey schema"));
 
         return MobileSurveyResponse.builder()
                 .formId(form.getId())

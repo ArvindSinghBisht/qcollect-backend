@@ -69,6 +69,26 @@ public class SubmissionController {
             @Valid @RequestBody SubmissionAnswersRequest request,
             @AuthenticationPrincipal CustomUserDetails userDetails
     ) {
+        return saveAnswersInternal(submissionId, request, userDetails);
+    }
+
+    /**
+     * Alias for POST — clients (and older OpenAPI clients) may send PUT.
+     */
+    @PutMapping("/{submissionId}/answers")
+    public ApiResponse<SubmissionAnswersResponse> saveAnswersPut(
+            @PathVariable UUID submissionId,
+            @Valid @RequestBody SubmissionAnswersRequest request,
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        return saveAnswersInternal(submissionId, request, userDetails);
+    }
+
+    private ApiResponse<SubmissionAnswersResponse> saveAnswersInternal(
+            UUID submissionId,
+            SubmissionAnswersRequest request,
+            CustomUserDetails userDetails
+    ) {
         UUID loggedInUserId = userDetails.getUserId();
 
         submissionService.saveAnswers(submissionId, request, loggedInUserId);
