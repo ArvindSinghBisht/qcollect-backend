@@ -230,6 +230,12 @@ public class DashboardServiceImpl implements DashboardService {
                     .forms(nz(dashboardRepository.totalForms()))
                     .users(nz(dashboardRepository.totalUsers()))
                     .submissions(nz(dashboardRepository.totalSubmissions()))
+                    .pending(nz(dashboardRepository.countAllByStatus(
+                            SubmissionStatus.SUBMITTED)))
+                    .approved(nz(dashboardRepository.countAllByStatus(
+                            SubmissionStatus.APPROVED)))
+                    .rejected(nz(dashboardRepository.countAllByStatus(
+                            SubmissionStatus.REJECTED)))
                     .build();
         }
 
@@ -240,6 +246,12 @@ public class DashboardServiceImpl implements DashboardService {
                     .forms(nz(dashboardRepository.countFormsByTenant(tenantId)))
                     .users(nz(dashboardRepository.countUsersByTenant(tenantId)))
                     .submissions(nz(dashboardRepository.countSubmissionsByTenant(tenantId)))
+                    .pending(nz(dashboardRepository.countByTenantAndStatus(
+                            tenantId, SubmissionStatus.SUBMITTED)))
+                    .approved(nz(dashboardRepository.countByTenantAndStatus(
+                            tenantId, SubmissionStatus.APPROVED)))
+                    .rejected(nz(dashboardRepository.countByTenantAndStatus(
+                            tenantId, SubmissionStatus.REJECTED)))
                     .build();
         }
 
@@ -250,6 +262,9 @@ public class DashboardServiceImpl implements DashboardService {
                     .forms(0L)
                     .users(0L)
                     .submissions(0L)
+                    .pending(0L)
+                    .approved(0L)
+                    .rejected(0L)
                     .build();
         }
 
@@ -258,6 +273,12 @@ public class DashboardServiceImpl implements DashboardService {
                 .forms(nz(dashboardRepository.countFormsByProjectIds(projectIds)))
                 .users(nz(dashboardRepository.countMembersByProjectIds(projectIds)))
                 .submissions(nz(dashboardRepository.countSubmissionsByProjectIds(projectIds)))
+                .pending(nz(dashboardRepository.countByProjectIdsAndStatus(
+                        projectIds, SubmissionStatus.SUBMITTED)))
+                .approved(nz(dashboardRepository.countByProjectIdsAndStatus(
+                        projectIds, SubmissionStatus.APPROVED)))
+                .rejected(nz(dashboardRepository.countByProjectIdsAndStatus(
+                        projectIds, SubmissionStatus.REJECTED)))
                 .build();
     }
 

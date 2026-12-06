@@ -172,6 +172,17 @@ public interface DashboardRepository
     Long countSubmissionsByTenant(@Param("tenantId") UUID tenantId);
 
     @Query("""
+        SELECT COUNT(s)
+        FROM Submission s
+        WHERE s.form.project.tenantId = :tenantId
+          AND s.status = :status
+    """)
+    Long countByTenantAndStatus(
+            @Param("tenantId") UUID tenantId,
+            @Param("status") SubmissionStatus status
+    );
+
+    @Query("""
         SELECT COUNT(p)
         FROM Project p
         WHERE p.id IN :projectIds
@@ -201,6 +212,17 @@ public interface DashboardRepository
         WHERE s.form.project.id IN :projectIds
     """)
     Long countSubmissionsByProjectIds(@Param("projectIds") Collection<UUID> projectIds);
+
+    @Query("""
+        SELECT COUNT(s)
+        FROM Submission s
+        WHERE s.form.project.id IN :projectIds
+          AND s.status = :status
+    """)
+    Long countByProjectIdsAndStatus(
+            @Param("projectIds") Collection<UUID> projectIds,
+            @Param("status") SubmissionStatus status
+    );
 
     // ==========================
     // RECENT ACTIVITY
