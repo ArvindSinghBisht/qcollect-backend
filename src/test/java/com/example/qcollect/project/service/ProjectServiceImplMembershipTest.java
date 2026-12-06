@@ -110,7 +110,7 @@ class ProjectServiceImplMembershipTest {
         tenantA = UUID.randomUUID();
         tenantB = UUID.randomUUID();
         for (String name : List.of(
-                "USER", "TENANT_ADMIN", "PROJECT_ADMIN", "ACCESSOR", "QUALITY_CHECKER")) {
+                "SUPER_ADMIN", "USER", "TENANT_ADMIN", "PROJECT_ADMIN", "ACCESSOR", "QUALITY_CHECKER")) {
             Role role = new Role();
             role.setId(UUID.randomUUID());
             role.setName(name);
@@ -180,6 +180,11 @@ class ProjectServiceImplMembershipTest {
                         invocation.getArgument(0),
                         invocation.getArgument(1),
                         invocation.getArgument(2)));
+        when(projectUserRepository.findByProjectIdAndActiveTrue(any())).thenAnswer(invocation ->
+                memberships.stream()
+                        .filter(membership -> membership.getProjectId().equals(invocation.getArgument(0))
+                                && !Boolean.FALSE.equals(membership.getActive()))
+                        .toList());
         when(projectInvitationRepository.save(any(ProjectInvitation.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
         doAnswer(invocation -> {
@@ -212,6 +217,17 @@ class ProjectServiceImplMembershipTest {
                 projectInvitationRepository,
                 emailService
         );
+    }
+
+    @Test
+    void superAdminCanListProjectMembersWithoutProjectAdminMembership() {
+        User superAdmin = store(user("super.admin@example.com", null, roles.get("SUPER_ADMIN"), "sa-hash"));
+
+        var members = service.getProjectMembers(projectA.getId(), superAdmin.getId());
+
+        assertEquals(1, members.size());
+        assertEquals(projectAdmin.getId(), members.get(0).getUserId());
+        verify(projectAuthorizationService, never()).requireProjectAdmin(any(), any());
     }
 
     @Test

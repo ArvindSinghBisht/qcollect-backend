@@ -14,4 +14,11 @@ public class DashboardCountsResponse {
     private Long users;
 
     private Long submissions;
+
+    /** SUBMITTED submissions awaiting QC review. */
+    private Long pending;
+
+    private Long approved;
+
+    private Long rejected;
 }

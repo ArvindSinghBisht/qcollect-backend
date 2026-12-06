@@ -629,6 +629,10 @@ public class ProjectServiceImpl implements ProjectService {
             UUID loggedInUserId,
             ProjectRole targetRole
     ) {
+        if (isSuperAdmin(loggedInUserId)) {
+            return;
+        }
+
         if (isTenantAdminForProject(project, loggedInUserId)) {
             return;
         }
@@ -642,6 +646,16 @@ public class ProjectServiceImpl implements ProjectService {
         projectAuthorizationService.requireProjectAdmin(
                 project.getId(),
                 loggedInUserId
+        );
+    }
+
+    private boolean isSuperAdmin(UUID userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("User not found."));
+
+        return RoleType.SUPER_ADMIN.name().equals(
+                user.getSystemRole().getName()
         );
     }
 
