@@ -219,20 +219,23 @@ public class ProfileServiceImpl implements ProfileService {
     }
     @Override
     public void logout(UUID userId) {
+        // Idempotent: succeed even when no open session exists.
+        // Must close *all* active rows — Optional single-result lookup throws
+        // IncorrectResultSizeDataAccessException (HTTP 500) after multiple logins.
+        List<LoginActivity> activities =
+                loginActivityRepository.findByUserIdAndActiveSessionTrue(userId);
 
-        LoginActivity activity =
-                loginActivityRepository
-                        .findByUserIdAndActiveSessionTrue(userId)
-                        .orElseThrow(() ->
-                                new ResourceNotFoundException(
-                                        "No active session found."
-                                ));
+        if (activities.isEmpty()) {
+            return;
+        }
 
-        activity.setActiveSession(false);
+        LocalDateTime logoutTime = LocalDateTime.now();
+        for (LoginActivity activity : activities) {
+            activity.setActiveSession(false);
+            activity.setLogoutTime(logoutTime);
+        }
 
-        activity.setLogoutTime(LocalDateTime.now());
-
-        loginActivityRepository.save(activity);
+        loginActivityRepository.saveAll(activities);
     }
 }
 
