@@ -1,6 +1,7 @@
 package com.example.qcollect.submission.controller;
 
 import com.example.qcollect.common.exception.ResourceNotFoundException;
+import com.example.qcollect.common.security.SecurityUtils;
 import com.example.qcollect.storage.PhotoStorageService;
 import com.example.qcollect.submission.entity.SubmissionPhoto;
 import com.example.qcollect.submission.repository.SubmissionPhotoRepository;
@@ -68,9 +69,8 @@ public class PhotoController {
 
             Authentication authentication
     ) {
-
-        UUID loggedInUserId =
-                UUID.fromString(authentication.getName());
+        // JWT subject is email — resolve userId from CustomUserDetails.
+        UUID loggedInUserId = SecurityUtils.requireUserId(authentication);
 
         submissionService.deletePhoto(
                 photoId,
