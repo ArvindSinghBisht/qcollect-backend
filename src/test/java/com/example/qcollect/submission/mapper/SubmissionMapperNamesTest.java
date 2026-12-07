@@ -32,6 +32,7 @@ class SubmissionMapperNamesTest {
         submission.setForm(form);
         submission.setAccessor(accessor);
         submission.setStatus(SubmissionStatus.SUBMITTED);
+        submission.setRemarks("Looks good");
 
         SubmissionResponse response = mapper.toResponse(submission);
 
@@ -39,6 +40,7 @@ class SubmissionMapperNamesTest {
         assertEquals("Form Tester", response.getAccessorName());
         assertEquals(form.getId(), response.getFormId());
         assertEquals(accessor.getId(), response.getAccessorId());
+        assertEquals("Looks good", response.getRemarks());
     }
 
     @Test

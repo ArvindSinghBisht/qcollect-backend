@@ -28,6 +28,8 @@ public class SubmissionMapper {
 
                 .longitude(submission.getLongitude())
 
+                .remarks(submission.getRemarks())
+
                 .submittedAt(submission.getSubmittedAt())
 
                 .build();

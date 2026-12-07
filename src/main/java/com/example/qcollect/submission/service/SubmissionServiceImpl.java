@@ -1,6 +1,7 @@
 package com.example.qcollect.submission.service;
 
 import com.example.qcollect.audit.service.AuditHelper;
+import com.example.qcollect.common.exception.BadRequestException;
 import com.example.qcollect.common.exception.ResourceNotFoundException;
 import com.example.qcollect.form.entity.Form;
 import com.example.qcollect.form.repository.FormRepository;
@@ -278,6 +279,14 @@ public List<SubmissionResponse> getPendingSubmissionsForQualityChecker(
                 .findById(loggedInUserId)
                 .orElseThrow(() ->
                         new ResourceNotFoundException("User not found"));
+
+        if (request.getStatus() == SubmissionStatus.REJECTED
+                && (request.getRemarks() == null
+                || request.getRemarks().isBlank())) {
+            throw new BadRequestException(
+                    "Remarks are required when rejecting a submission."
+            );
+        }
 
         submission.setStatus(request.getStatus());
         submission.setRemarks(request.getRemarks());
