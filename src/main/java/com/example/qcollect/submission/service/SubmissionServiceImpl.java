@@ -850,18 +850,24 @@ public List<SubmissionResponse> getPendingSubmissionsForQualityChecker(
                     "Only submission owner can delete photo");
         }
 
+        // Soft-delete must succeed even when blob/Cloudinary cleanup fails;
+        // otherwise retakes leave orphan photos visible forever.
         try {
             if (photo.getPhotoUrl() != null && !photo.getPhotoUrl().isBlank()) {
-                cloudinaryStorageService.delete(photo.getFilePath());
-            } else {
+                String publicId = photo.getFilePath();
+                if (publicId == null || publicId.isBlank()) {
+                    publicId = extractCloudinaryPublicId(photo.getPhotoUrl());
+                }
+                cloudinaryStorageService.delete(publicId);
+            } else if (photo.getFilePath() != null && !photo.getFilePath().isBlank()) {
                 // Backward compatibility for photos uploaded before Cloudinary integration.
                 photoStorageService.delete(photo.getFilePath());
             }
         } catch (Exception ex) {
-            throw new RuntimeException(
-                    "Unable to delete stored image",
-                    ex
-            );
+            // Keep the row deleted in DB; storage orphans can be cleaned later.
+            org.slf4j.LoggerFactory
+                    .getLogger(SubmissionServiceImpl.class)
+                    .warn("Photo blob cleanup failed for {}: {}", photoId, ex.toString());
         }
 
         photo.setDeleted(true);
@@ -939,5 +945,42 @@ public List<SubmissionResponse> getPendingSubmissionsForQualityChecker(
                         .reviewedAt(review.getReviewedAt())
                         .build())
                 .toList();
+    }
+
+    /**
+     * Best-effort public_id from a Cloudinary secure_url when filePath is blank.
+     * Example: .../upload/v123/qcollect/projects/.../file_x.jpg → qcollect/projects/.../file_x
+     */
+    private static String extractCloudinaryPublicId(String photoUrl) {
+        if (photoUrl == null || photoUrl.isBlank()) {
+            return null;
+        }
+        int uploadIdx = photoUrl.indexOf("/upload/");
+        if (uploadIdx < 0) {
+            return null;
+        }
+        String afterUpload = photoUrl.substring(uploadIdx + "/upload/".length());
+        // Drop optional transformation / version segments (v123456/).
+        String[] parts = afterUpload.split("/");
+        int start = 0;
+        if (parts.length > 0 && parts[0].startsWith("v") && parts[0].substring(1).chars().allMatch(Character::isDigit)) {
+            start = 1;
+        }
+        if (start >= parts.length) {
+            return null;
+        }
+        StringBuilder publicId = new StringBuilder();
+        for (int i = start; i < parts.length; i++) {
+            if (i > start) {
+                publicId.append('/');
+            }
+            publicId.append(parts[i]);
+        }
+        String value = publicId.toString();
+        int dot = value.lastIndexOf('.');
+        if (dot > 0) {
+            value = value.substring(0, dot);
+        }
+        return value.isBlank() ? null : value;
     }
 }
