@@ -34,22 +34,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
 
         String token = getToken(request);
-//        String token = getToken(request);
-
-        System.out.println("REQUEST URI = " + request.getRequestURI());
-        System.out.println("TOKEN = " + token);
-        if (token != null) {
-
-            String username = jwtService.extractUsername(token);
-            System.out.println("USERNAME = " + username);
-            if (username != null &&
-
-                    SecurityContextHolder.getContext().getAuthentication() == null) {
-
-                UserDetails userDetails =
-                        userDetailsService.loadUserByUsername(username);
-
-                if (jwtService.isTokenValid(token, username)) {
+        if (token != null
+                && SecurityContextHolder.getContext().getAuthentication() == null) {
+            try {
+                String username = jwtService.extractUsername(token);
+                if (username != null && jwtService.isTokenValid(token, username)) {
+                    UserDetails userDetails =
+                            userDetailsService.loadUserByUsername(username);
 
                     UsernamePasswordAuthenticationToken authentication =
                             new UsernamePasswordAuthenticationToken(
@@ -61,11 +52,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     authentication.setDetails(
                             new WebAuthenticationDetailsSource()
                                     .buildDetails(request));
-                    System.out.println("AUTHENTICATION SET");
                     SecurityContextHolder
                             .getContext()
                             .setAuthentication(authentication);
                 }
+            } catch (Exception ignored) {
+                // Invalid/expired JWT → leave SecurityContext empty; entry point returns 401.
+                SecurityContextHolder.clearContext();
             }
         }
 
