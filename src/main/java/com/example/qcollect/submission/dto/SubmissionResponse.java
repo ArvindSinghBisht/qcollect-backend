@@ -29,6 +29,8 @@ public class SubmissionResponse {
 
     private Double longitude;
 
+    private String remarks;
+
     private LocalDateTime submittedAt;
 
 }
